@@ -1,6 +1,6 @@
 # SAP HANA 3D Learning Lab
 
-An interactive 3D course in two class days. Day 1 covers SAP HANA, from "What is a database?" to tuning ABAP programs. Day 2 covers ABAP basics and ABAP Cloud. It has 21 topics, 31 labs, a glossary, quick revision and one assessment for each day (36 and 21 questions).
+An interactive 3D course in two class days. Day 1 covers SAP HANA, from "What is a database?" to tuning ABAP programs. Day 2 covers ABAP Cloud and clean core, topic by topic as in the course planner. It has 25 topics, 38 labs, an ABAP cheat sheet, a glossary, quick revision and one assessment for each day (36 and 22 questions). The first page is an index with a link to everything.
 
 Everything is in one file, `index.html`. Double-click it to open it. It needs no server, build step or internet connection.
 
@@ -28,10 +28,11 @@ npm run bundle
 |---|---|
 | `30-content-a.js`, `31-content-b.js` | Day 1: texts, knowledge checks and assessment questions |
 | `32-content-day2.js` | Day 2: the same, plus the names of the days |
+| `33-cheatsheet.js` | ABAP cheat sheet: one entry for each section |
 | `40-labs-a.js`, `41-labs-b.js` | Day 1: the 3D labs |
 | `42-labs-day2.js` | Day 2: the 3D labs |
 | `20-engine.js` | 3D engine and the 2D fallback |
-| `50-app.js` | Navigation, search, quizzes, presentation mode |
+| `50-app.js` | Index page, cheat sheet page, navigation, search, quizzes, presentation mode |
 | `00-style.css` | Styling |
 
 The bundle step stops with an error if a topic or question is incomplete.

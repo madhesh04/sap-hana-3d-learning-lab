@@ -12,11 +12,11 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('o
 function paintNav() {
   const cur = location.hash || '#/home', d = Store.d, n = Object.keys(d.done).length;
   const link = (href, label, ic, extra) => h('a', { href, 'aria-current': cur.startsWith(href) ? 'page' : null }, ic, h('span.t', label), extra);
-  $('#side').replaceChildren(link('#/home', 'Start page', icon('house')),
+  $('#side').replaceChildren(link('#/home', 'Index', icon('house')), link('#/cheatsheet', 'ABAP cheat sheet', icon('braces')),
     ...LEVELS.flatMap((l, i) => [!i || LEVELS[i - 1].day !== l.day ? h('p.day', DAYS[l.day - 1].name) : null, h('h2', l.name, h('span', `${l.s.filter(s => d.done[s]).length}/${l.s.length}`)), ...l.s.map(s => { const t = topic(s); const a = link(`#/topic/${s}`, t.short, h('span.n', String(s)), [d.marks[s] && h('span.bm', { title: 'Bookmarked' }, icon('bookmark', 15)), d.done[s] && h('span.st', { title: 'Completed' }, icon('check', 17))]); a.toggleAttribute('aria-current', cur.split('?')[0] === `#/topic/${s}`); if (a.hasAttribute('aria-current')) a.setAttribute('aria-current', 'page'); return a; })].filter(Boolean)),
     h('p.day', 'Both days'), h('h2', 'Practice and reference'), link('#/assessment', 'Day 1 assessment', icon('clipboard-check')), link('#/day2-assessment', 'Day 2 assessment', icon('clipboard-check')), link('#/revision', 'Quick revision', icon('zap')), link('#/glossary', 'Glossary', icon('book-open')));
   const p = Math.round(n / TOPICS.length * 100); $('#prog').replaceChildren(h('span', `${n} of ${TOPICS.length} topics`), h('i', { style: `--p:${p}%`, role: 'progressbar', 'aria-valuenow': p, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Learning progress' }));
-  const on = $('#side a[aria-current]'); if (on) on.scrollIntoView({ block: 'nearest' }); // 21 topics do not fit on one screen
+  const on = $('#side a[aria-current]'); if (on) on.scrollIntoView({ block: 'nearest' }); // the topics do not fit on one screen
 }
 const setDone = (id, v) => { if (v) Store.d.done[id] = 1; else delete Store.d.done[id]; Store.save(); paintNav(); view.paintHead && view.paintHead(); };
 
@@ -67,14 +67,35 @@ function showTopic(id, o) {
   if (stage && HAS3D) { stage.mount(st); } loadLab(clamp(+(o.lab || 0), 0, labs.length - 1)); openTab(TABS.some(x => x[0] === o.tab) ? o.tab : 'learn', o.c); main.scrollTop = 0;
 }
 
-/* ---------- start page ---------- */
+/* ---------- index page: a link to everything on this site ---------- */
 function showHome() {
-  document.title = 'SAP HANA 3D Learning Lab'; const d = Store.d, last = d.last && topic(d.last), vis = h('div.vis');
-  main.replaceChildren(h('section.hero', vis, h('div.copy', h('h1', 'See how SAP HANA and ABAP work'), h('p', `${TOPICS.length} topics with interactive 3D labs. Day 1 explains the SAP HANA database. Day 2 covers ABAP basics and ABAP Cloud.`), h('div.row', last ? h('a.btn.pri.big', { href: '#/topic/' + last.id }, 'Continue with ' + last.short) : h('a.btn.pri.big', { href: '#/topic/1' }, 'Start Day 1'), h('a.btn.big', { href: '#/topic/15' }, 'Go to Day 2')))),
-    h('div.rolebar', h('b', 'One colour, one role, in every lab:'), h('ul.roles', ROLE.map(([k, n]) => h('li', { style: `--c:var(--${k})` }, n)))),
-    h('div.page', h('h1', 'Your learning path'), h('p.lead', 'Start at the top if databases are new to you, or go straight to the day you are in. Each topic has a 3D lab, a plain explanation, technical depth, notes for ABAP developers and a short knowledge check.'), h('div.path', LEVELS.flatMap((l, i) => [!i || LEVELS[i - 1].day !== l.day ? h('div.dayh', { id: 'day' + l.day }, h('h2', DAYS[l.day - 1].name), h('p', DAYS[l.day - 1].text)) : null, h('section.lvl', h('div', h('h3', l.name), h('p', l.text)), h('div.tl', l.s.map(s => { const t = topic(s); return h('a', { href: '#/topic/' + s }, icon(t.icon, 24), h('span', h('b', t.title), h('small', LABS[s].map(x => x.title).join(' / '))), h('span.s', d.done[s] ? 'Completed' : '')); })))]), h('div.dayh', h('h2', 'Prove it'), h('p', 'Check what you know, then repeat what is weak.')), h('section.lvl', h('div', h('h3', 'Practice'), h('p', 'One assessment for each day.')), h('div.tl', Object.values(EXAMS).map(x => h('a', { href: x.url }, icon('clipboard-check', 24), h('span', h('b', x.name), h('small', `${x.qs.length} questions, results with explanations at the end`)), h('span.s', d[x.key] ? `Best: ${d[x.key].best}%` : ''))), h('a', { href: '#/revision' }, icon('zap', 24), h('span', h('b', 'Quick revision'), h('small', 'Key points and flashcards')), h('span')))))));
+  document.title = 'SAP HANA 3D Learning Lab'; const d = Store.d, last = d.last && topic(d.last), vis = h('div.vis'), jump = id => () => { $('#' + id).scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' }); };
+  const card = (ic, name, text, go) => h(typeof go === 'string' ? 'a.icard' : 'button.icard', typeof go === 'string' ? { href: go } : { type: 'button', onclick: go }, icon(ic, 26), h('span', h('b', name), h('small', text)));
+  const dayOf = n => LEVELS.filter(l => l.day === n), ids = n => dayOf(n).flatMap(l => l.s), labs = n => ids(n).reduce((a, i) => a + LABS[i].length, 0), row = (href, n, name, small, st) => h('li', h('a', { href }, n, h('span', h('b', name), small && h('small', small)), st && h('span.s', st)));
+  main.replaceChildren(h('section.hero', vis, h('div.copy', h('h1', 'SAP HANA and ABAP, step by step'), h('p', 'Every topic, 3D lab, test and code example of the course, on one page.'), h('div.row', last ? h('a.btn.pri.big', { href: '#/topic/' + last.id }, 'Continue with ' + last.short) : h('a.btn.pri.big', { href: '#/topic/1' }, 'Start Day 1')))),
+    h('div.page.index', h('h1', 'Index'), h('nav.icards', { 'aria-label': 'Index' }, ...DAYS.map(x => card(x.n === 1 ? 'database' : 'cloud', x.name, `${ids(x.n).length} topics, ${labs(x.n)} labs`, jump('day' + x.n))), card('braces', 'ABAP cheat sheet', 'Syntax from variables to RAP', '#/cheatsheet'), card('clipboard-check', 'Assessments', Object.values(EXAMS).map(x => `Day ${x.day}: ${x.qs.length} questions`).join(', '), jump('practice')), card('zap', 'Quick revision', 'Key points and flashcards', '#/revision'), card('book-open', 'Glossary', `${GLOSS().length} terms explained`, '#/glossary')),
+      ...DAYS.map(x => h('section.iday', { id: 'day' + x.n }, h('div.dayh', h('h2', x.name), h('p', x.text), h('p.cnt', `${ids(x.n).filter(i => d.done[i]).length} of ${ids(x.n).length} topics completed`)), h('div.igrid', dayOf(x.n).map(l => h('section', h('h3', l.name), h('ol.ilist', l.s.map(i => { const t = topic(i); return row('#/topic/' + i, h('span.n', String(i)), t.title, LABS[i].map(q => q.title).join(', '), d.done[i] && icon('check', 17)); }))))))),
+      h('section.iday', { id: 'cheat' }, h('div.dayh', h('h2', 'ABAP cheat sheet'), h('p', 'Look up how a statement is written. Copy the code and try it in Eclipse.')), h('ul.ilist.cols', CHEAT.map(x => row('#/cheatsheet?s=' + x.id, icon(x.icon, 20), x.t, x.d)))),
+      h('section.iday', { id: 'practice' }, h('div.dayh', h('h2', 'Practice and reference'), h('p', 'Check what you know, then repeat what is weak.')), h('ul.ilist.cols', Object.values(EXAMS).map(x => row(x.url, icon('clipboard-check', 20), x.name, `${x.qs.length} questions, results with explanations at the end`, d[x.key] && `Best: ${d[x.key].best}%`)), row('#/revision', icon('zap', 20), 'Quick revision', 'Key points of each topic, and flashcards'), row('#/glossary', icon('book-open', 20), 'Glossary', 'Every key term, with a link to its topic'))),
+      h('div.rolebar', h('b', 'One colour, one role, in the labs of Day 1:'), h('ul.roles', ROLE.map(([k, n]) => h('li', { style: `--c:var(--${k})` }, n))))));
   if (stage && HAS3D) { stage.onSelect = null; stage.onPlay = null; stage.onIso = null; const wide = innerWidth > 1040; vis.classList.toggle('wide', wide); stage.load(heroScene); stage.mount(vis, { zoom: false, shift: wide ? .2 : 0 }); stage.touched = false; stage.resetView(true); } else if (!HAS3D) vis.append(h('p.dockerr', 'The 3D library could not be loaded. The text parts still work.'));
   main.scrollTop = 0;
+}
+
+/* ---------- ABAP cheat sheet ---------- */
+/** Splits a section into cards: each heading starts a new one. */
+const cheatCards = x => x.b.reduce((a, b) => { if (b[0] === 'h' || !a.length) a.push({ t: b[0] === 'h' ? b[1] : x.t, b: [] }); if (b[0] !== 'h') a[a.length - 1].b.push(b); return a; }, []);
+const plain = s => { const e = document.createElement('i'); e.innerHTML = s; return e.textContent; }, cheatText = c => [c.t, ...c.b.flatMap(b => b[0] === 'c' ? [b[1]] : b[0] === 't' ? [b[1], ...b[2]].flat().map(plain) : b[0] === 'o' ? b[1].map(plain) : [plain(b[1])])].join(' ').replace(/\s+/g, ' ');
+function showCheat(o) {
+  document.title = 'ABAP cheat sheet | SAP HANA 3D Learning Lab'; const cnt = h('span.note', { 'aria-live': 'polite' }), none = h('p.result', { hidden: true }, 'Nothing found. Try one word, for example "loop" or "join".');
+  const copy = c => { const ok = () => toast('Code copied.'), no = () => toast('Copying is blocked here. Select the code and press Ctrl+C.'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(ok, no); else no(); };
+  const D = { p: b => h('p', { html: b[1] }), w: b => h('p.warn', { html: b[1] }), c: b => h('div.cp', codeBlock(b[1]), h('button.ibtn', { type: 'button', title: 'Copy the code', 'aria-label': 'Copy the code', onclick: () => copy(b[1]) }, icon('copy', 17))), o: b => h('ol', b[1].map(x => h('li', { html: x }))), t: b => ui.table(b[1], b[2]) };
+  const cards = [], secs = CHEAT.map((x, i) => h('section.csec', { id: 'cs-' + x.id }, h('h2', `${i + 1}. ${x.t}`), cheatCards(x).map(c => { const el = h('article', { 'data-t': c.t }, c.t !== x.t && h('h3', c.t), c.b.map(b => D[b[0]](b))); cards.push([el, (x.t + ' ' + cheatText(c)).toLowerCase()]); return el; })));
+  const go = id => { const e = $('#cs-' + id), p = $('.cheat'); p.style.setProperty('--bar', $('.cbar').offsetHeight + 'px'); e && e.scrollIntoView(); }, toc = h('nav.ctoc', { 'aria-label': 'Sections of the cheat sheet' }, CHEAT.map(x => h('button.chip', { type: 'button', onclick: () => { inp.value = ''; draw(''); go(x.id); } }, x.t)));
+  const draw = q => { const ws = q.trim().toLowerCase().split(/\s+/).filter(Boolean); let n = 0; cards.forEach(([el, t]) => { el.hidden = !ws.every(w => t.includes(w)); if (!el.hidden) n++; }); secs.forEach(s => { s.hidden = ![...s.querySelectorAll('article')].some(e => !e.hidden); }); none.hidden = !!n; cnt.textContent = ws.length ? `${n} of ${cards.length} entries` : ''; };
+  const inp = h('input.field', { type: 'search', placeholder: 'Filter, for example: loop', 'aria-label': 'Filter the cheat sheet', oninput: e => draw(e.target.value) });
+  main.replaceChildren(h('div.page.cheat', h('h1', 'ABAP cheat sheet'), h('p.lead', 'Modern ABAP Cloud syntax, from variables to RAP. Every statement ends with a full stop, and the spaces inside brackets are required.'), h('div.cbar', h('div.tools2', inp, cnt), toc), none, secs, ui.note('The basic examples were run in an open-source ABAP runner. The SQL, CDS and RAP examples had only a syntax check, and the behaviour definition was not checked by a tool. Try them in your own system before you rely on them.')));
+  draw(''); main.scrollTop = 0; if (o.s) { go(o.s); const a = o.h && $$('#cs-' + o.s + ' article').find(e => e.dataset.t === o.h); a && a.scrollIntoView(); }
 }
 
 /* ---------- glossary ---------- */
@@ -95,7 +116,7 @@ function showRevision() {
 /* ---------- final assessment: answers are shown only after submission ---------- */
 const EXAMS = {
   1: { day: 1, name: 'Day 1 assessment', url: '#/assessment', key: 'final', qs: FINAL, on: 'the fourteen SAP HANA topics', good: 'Very good. You understand HANA from the architecture to ABAP performance.' },
-  2: { day: 2, name: 'Day 2 assessment', url: '#/day2-assessment', key: 'final2', qs: FINAL2, on: 'the seven topics on ABAP basics and ABAP Cloud', good: 'Very good. You can read and write basic ABAP, and you know the ABAP Cloud rules.' }
+  2: { day: 2, name: 'Day 2 assessment', url: '#/day2-assessment', key: 'final2', qs: FINAL2, on: 'the eleven topics on ABAP Cloud and clean core', good: 'Very good. You know the ABAP Cloud rules and the ways to extend SAP.' }
 };
 let exam = null;
 const newExam = X => { exam = { X, qs: shuffle(X.qs).map(q => ({ q, ord: q.o.length > 2 && q.type !== 'Execution layer' ? shuffle(q.o.map((_, i) => i)) : q.o.map((_, i) => i), pick: null })), i: 0, done: false }; };
@@ -124,7 +145,7 @@ function showResult(pg) {
 }
 
 /* ---------- search ---------- */
-const INDEX = () => TOPICS.flatMap(t => [{ t: t.title, d: t.what[0].replace(/<[^>]+>/g, ''), u: `#/topic/${t.id}`, w: 9 }, ...LABS[t.id].map((l, i) => ({ t: 'Lab: ' + l.title, d: t.title, u: `#/topic/${t.id}?lab=${i}`, w: 2 })), ...t.concepts.map(c => ({ t: c[0], d: c[1], u: `#/topic/${t.id}?tab=concepts&c=${encodeURIComponent(c[0])}`, w: 2, in: t.short })), ...t.terms.map(c => ({ t: c[0], d: c[1], u: `#/topic/${t.id}?tab=terms`, w: 1, in: t.short })), ...t.myths.map(c => ({ t: 'Misconception: ' + c[0], d: c[1], u: `#/topic/${t.id}?tab=abap`, w: 0, in: t.short }))]);
+const INDEX = () => TOPICS.flatMap(t => [{ t: t.title, d: t.what[0].replace(/<[^>]+>/g, ''), u: `#/topic/${t.id}`, w: 9 }, ...LABS[t.id].map((l, i) => ({ t: 'Lab: ' + l.title, d: t.title, u: `#/topic/${t.id}?lab=${i}`, w: 2 })), ...t.concepts.map(c => ({ t: c[0], d: c[1], u: `#/topic/${t.id}?tab=concepts&c=${encodeURIComponent(c[0])}`, w: 2, in: t.short })), ...t.terms.map(c => ({ t: c[0], d: c[1], u: `#/topic/${t.id}?tab=terms`, w: 1, in: t.short })), ...t.myths.map(c => ({ t: 'Misconception: ' + c[0], d: c[1], u: `#/topic/${t.id}?tab=abap`, w: 0, in: t.short }))]).concat(CHEAT.flatMap(x => cheatCards(x).map(c => ({ t: 'Cheat sheet: ' + c.t, d: cheatText(c), u: `#/cheatsheet?s=${x.id}&h=${encodeURIComponent(c.t)}`, w: 1, in: x.t }))));
 let idx;
 function openSearch() {
   idx = idx || INDEX(); const D = $('#search'), inp = $('input', D), res = $('.sres', D); let on = 0;
@@ -150,7 +171,7 @@ function present(v) {
 function route() {
   const [p, qs] = (location.hash || '#/home').slice(2).split('?'), [a, b] = p.split('/'), o = Object.fromEntries(new URLSearchParams(qs || '')); view = {}; document.body.classList.remove('nav-open'); if (a !== 'topic') document.body.classList.remove('present');
   if (stage && stage.ctx && a !== 'topic' && a !== 'home') { stage.el.remove(); } // leaving 3D pages stops the render loop
-  if (a === 'topic' && topic(b)) showTopic(+b, o); else if (a === 'glossary') showGlossary(); else if (a === 'revision') showRevision(); else if (a === 'assessment') showAssessment(1); else if (a === 'day2-assessment') showAssessment(2); else showHome();
+  if (a === 'topic' && topic(b)) showTopic(+b, o); else if (a === 'cheatsheet') showCheat(o); else if (a === 'glossary') showGlossary(); else if (a === 'revision') showRevision(); else if (a === 'assessment') showAssessment(1); else if (a === 'day2-assessment') showAssessment(2); else showHome();
   paintNav(); if (innerWidth <= 1040) window.scrollTo(0, 0);
 }
 function start() {

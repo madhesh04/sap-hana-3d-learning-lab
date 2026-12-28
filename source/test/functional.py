@@ -11,12 +11,13 @@ def boot(b,**k):
     pg=b.new_page(**k); pg.on('pageerror',lambda e:bad.append(str(e)[:300])); pg.on('console',lambda m:bad.append(m.text[:300]) if m.type in('error',) else None); pg.on('request',lambda r: bad.append('NET '+r.url[:90]) if r.url.startswith('http') else None)
     pg.goto(U); pg.wait_for_function("!document.getElementById('boot')",timeout=20000); return pg
 def go(pg,h): pg.evaluate(f"location.hash='{h}'"); pg.wait_for_timeout(250)
-with sync_playwright() as p:
-    b=p.chromium.launch(args=A); pg=boot(b,viewport={'width':1440,'height':900})
-    go(pg,'#/topic/2')
+# Four independent parts, so they can run at the same time: python3 test/functional.py labs (or core, day2, views). Without a name, all run.
+PARTS=sys.argv[1:] or ['labs','core','day2','views']
+def labs(p):
+    b=p.chromium.launch(args=A); pg=boot(b,viewport={'width':1440,'height':900}); NT=pg.evaluate('TOPICS.length')
     # every step of every stepper in every lab, plus every segmented option and button
     tot=0
-    NT=pg.evaluate('TOPICS.length'); ck('topics',NT==21)
+    ck('topics',NT==25)
     for i in range(1,NT+1):
         for l in range(pg.evaluate(f'LABS[{i}].length')):
             go(pg,f'#/topic/{i}?lab={l}')
@@ -27,6 +28,10 @@ with sync_playwright() as p:
               d.querySelectorAll('.row>.btn').forEach(x=>{if(x.isConnected){x.click();stage.ctx.finish();stage.draw();n++}});
               [...stage.ctx.nodes.keys()].forEach(k=>{stage.select(k);stage.draw()});stage.select(null);return n}""")
     print('interactions run',tot)
+    b.close()
+def core(p):
+    b=p.chromium.launch(args=A); pg=boot(b,viewport={'width':1440,'height':900}); NT=pg.evaluate('TOPICS.length')
+    go(pg,'#/topic/2')
     go(pg,'#/topic/1'); 
     pg.click('text=Next step'); pg.wait_for_timeout(250); pg.click('button[aria-label^="Pause animations"]'); t0=pg.evaluate("stage.ctx.tweens.map(t=>t.t).join()"); pg.wait_for_timeout(500); t1=pg.evaluate("stage.ctx.tweens.map(t=>t.t).join()"); ck('pause freezes',t0==t1 and t0!='')
     pg.click('button[aria-label^="Play animations"]'); pg.wait_for_timeout(500); ck('resume moves',pg.evaluate("stage.ctx.tweens.map(t=>t.t).join()")!=t1)
@@ -45,18 +50,8 @@ with sync_playwright() as p:
     pg.evaluate("""()=>{for(let i=0;i<32;i++){document.querySelectorAll('.qnav button')[i].click();const e=exam.qs[i];const w=i<26?e.q.a:(e.q.a+1)%e.q.o.length;document.querySelectorAll('.qbox .opt')[e.ord.indexOf(w)].click()}}"""); pg.screenshot(path='test/shots/exam.png')
     pg.click('text=Submit answers'); ck('warns open',pg.locator('text=4 questions are still open').count()==1); pg.click('text=Submit anyway'); ck('score',pg.locator('.score').inner_text().replace('\n',' ')=='72% 26 of 36 correct'); print(pg.locator('.score').inner_text(), pg.locator('.weak').inner_text()[:200]); pg.screenshot(path='test/shots/result.png')
     # Day 2 has its own assessment, and the best results are kept apart
-    go(pg,'#/day2-assessment'); pg.click('text=Start the assessment'); n2=pg.evaluate('exam.qs.length'); pg.evaluate("""()=>{exam.qs.forEach((e,i)=>{document.querySelectorAll('.qnav button')[i].click();document.querySelectorAll('.qbox .opt')[e.ord.indexOf(e.q.a)].click()})}"""); pg.click('text=Submit answers'); ck('day 2 score',pg.locator('.score').inner_text().startswith('100%') and n2==21 and pg.evaluate('Store.d.final.best===72&&Store.d.final2.best===100'))
+    go(pg,'#/day2-assessment'); pg.click('text=Start the assessment'); n2=pg.evaluate('exam.qs.length'); pg.evaluate("""()=>{exam.qs.forEach((e,i)=>{document.querySelectorAll('.qnav button')[i].click();document.querySelectorAll('.qbox .opt')[e.ord.indexOf(e.q.a)].click()})}"""); pg.click('text=Submit answers'); ck('day 2 score',pg.locator('.score').inner_text().startswith('100%') and n2==22 and pg.evaluate('Store.d.final.best===72&&Store.d.final2.best===100'))
     ck('day 2 correct answers are not the longest option too often',pg.evaluate("""()=>{const q=[...FINAL2,...TOPICS.slice(14).flatMap(t=>t.quiz)].filter(q=>q.o.length>2);return q.filter(q=>q.o.every((o,i)=>i===q.a||o.length<q.o[q.a].length)).length/q.length<.45}"""))
-    # Day 2 labs: results that a teacher will rely on
-    go(pg,'#/topic/17'); FIN="()=>{for(let i=0;i<40;i++)stage.ctx.finish()}"; txt=lambda:pg.locator('.dock').inner_text()
-    def seg(t): pg.locator('.dock .seg button',has_text=t).first.click(); pg.evaluate(FIN)
-    def slide(k,v): pg.evaluate("([k,v])=>{const s=document.querySelectorAll('.dock input[type=range]')[k];s.value=v;s.dispatchEvent(new Event('input'))}",[k,v]); pg.evaluate(FIN)
-    slide(0,20); ck('1000 is free','total is 1000: Free' in txt()); slide(0,19); ck('950 costs 50','total is 950: Charge 50' in txt()); slide(0,9); ck('450 costs 100','total is 450: Charge 100' in txt())
-    seg('right order'); ck('95 is A','marks is 95: A' in txt()); seg('wrong order'); ck('95 is D in the wrong order','marks is 95: D' in txt())
-    go(pg,'#/topic/17?lab=1'); seg('WHILE'); ck('while ends at -1','stock = -1' in txt()); seg('stock >= 2'); ck('while ends at 1','stock = 1.' in txt()); seg('stock <> 0'); ck('endless loop found','Endless loop' in txt())
-    go(pg,'#/topic/16?lab=1'); pg.evaluate(FIN); st=lambda:pg.locator('.dock .stat strong').all_inner_texts(); ck('7/2',st()==['4','3.50','3.5','3','1']); slide(0,9); ck('9/2',st()[0]=='5'); slide(0,10); slide(1,3); ck('10/3',st()==['3','3.33','3.3333…','3','1'])
-    go(pg,'#/topic/21'); b_=lambda t:(pg.locator('.dock .picks .btn',has_text=t).first.click(),pg.evaluate(FIN))
-    b_('DELETE'); ck('delete 204','204 No Content' in txt()); b_('DELETE'); ck('second delete 404','404 Not Found' in txt()); b_('POST'); ck('post 201','201 Created' in txt()); b_('PATCH'); ck('patch 399','399.00' in txt())
     go(pg,'#/revision'); pg.click('.flip'); pg.screenshot(path='test/shots/rev.png'); go(pg,'#/glossary'); pg.screenshot(path='test/shots/glos.png')
     pg.keyboard.press('/'); pg.keyboard.type('delta merge'); pg.wait_for_timeout(150); pg.screenshot(path='test/shots/search.png'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300); ck('search nav',pg.evaluate("location.hash").startswith('#/topic/'))
     pg.keyboard.press(']'); pg.wait_for_timeout(200); ck('] next',True)
@@ -70,15 +65,56 @@ with sync_playwright() as p:
         print('gpu',pg.evaluate("[stage.r.info.memory.geometries,stage.r.info.memory.textures,stage.labs.children.length]"))
     pg.reload(); pg.wait_for_function("!document.getElementById('boot')"); ck('progress persists',pg.evaluate("Store.d.done[4]===1 && Store.d.final.best===72"))
     go(pg,'#/glossary'); pg.wait_for_timeout(300); ck('loop stops off-screen',pg.evaluate("stage.run")==False)
+    b.close()
+def day2(p):
+    b=p.chromium.launch(args=A); pg=boot(b,viewport={'width':1440,'height':900}); NT=pg.evaluate('TOPICS.length')
+    # Day 2 labs: results that a teacher will rely on
+    FIN="()=>{for(let i=0;i<40;i++)stage.ctx.finish()}"; txt=lambda:pg.locator('.dock').inner_text()
+    def seg(t): pg.locator('.dock .seg button',has_text=t).first.click(); pg.evaluate(FIN)
+    def step(n): pg.evaluate("(n)=>{for(let i=0;i<n;i++){document.querySelectorAll('.dock .st-ctl button')[2].click();for(let k=0;k<20;k++)stage.ctx.finish()}}",n)
+    # every sorting game: the stated answer is accepted for each item, and the count is right at the end
+    for t,l in((16,1),(18,1),(19,0),(21,1),(23,0),(23,1),(24,1),(25,0),(25,1)):
+        go(pg,f'#/topic/{t}?lab={l}'); m=pg.locator('.dock .seg button').nth(1)
+        if m.count(): m.click()
+        r=pg.evaluate("""()=>{const d=document.querySelector('.dock'),B=()=>[...d.querySelectorAll('.row>.btn')],F=()=>{for(let i=0;i<20;i++)stage.ctx.finish()};let n=0;for(;n<20;){const b=B(),nx=b[b.length-1];for(const x of b.slice(0,-1)){if(!nx.disabled)break;x.click();F()}if(nx.disabled)return 'stuck at '+n;n++;if(nx.textContent==='Start again')break;nx.click();F()}return n===+d.querySelector('.stat strong').textContent.split(' of ')[1]}"""); ck(f'game {t}/{l}',r)
+    go(pg,'#/topic/18'); seg('SAP: slow'); ck('slow SAP, slow portal','9 s' in txt()); seg('Keeps a copy'); seg('SAP: stopped'); ck('copy works while SAP is stopped','The portal still works' in txt()); seg('Asks SAP each time'); ck('no copy, no answer','No answer' in txt())
+    go(pg,'#/topic/20'); step(4); ck('highest number plus 1 gives a duplicate',pg.locator('.dock .stat strong').inner_text()=='2'); seg('Number range'); step(4); ck('number range gives no duplicate',pg.locator('.dock .stat strong').inner_text()=='0' and 'A gap' in txt())
+    go(pg,'#/topic/20?lab=1'); out=lambda:pg.locator('.console pre').inner_text().split('\n')
+    for _ in range(2): pg.locator('.dock .btn',has_text='Unique ID').click(); pg.evaluate(FIN)
+    ck('two different IDs',len(set(out()))==len(out())>=2 and all(len(x)==32 for x in out()))
+    for _ in range(2): pg.locator('.dock .btn',has_text='Order number').click(); pg.evaluate(FIN)
+    ck('numbers count up',int(out()[-1])==int(out()[-2])+1)
+    go(pg,'#/topic/22'); fin=pg.locator('.dock .btn',has_text='finance report'); fin.click(); pg.evaluate(FIN); ck('clerk refused','Refused' in txt()); seg('Manager'); fin.click(); pg.evaluate(FIN); ck('manager allowed','Allowed' in txt())
+    go(pg,'#/topic/21'); b_=lambda t:(pg.locator('.dock .picks .btn',has_text=t).first.click(),pg.evaluate(FIN))
+    b_('DELETE'); ck('delete 204','204 No Content' in txt()); b_('DELETE'); ck('second delete 404','404 Not Found' in txt()); b_('POST'); ck('post 201','201 Created' in txt()); b_('PATCH'); ck('patch 399','399.00' in txt())
+    # index page: every topic, every page, and no dead link
+    go(pg,'#/home'); hr=pg.evaluate("[...document.querySelectorAll('.index a')].map(a=>a.getAttribute('href'))"); ck('index lists every topic',all(f'#/topic/{i}' in hr for i in range(1,NT+1))); ck('index lists every page',all(x in hr for x in('#/cheatsheet','#/revision','#/glossary','#/assessment','#/day2-assessment')))
+    dead=[]
+    for x in sorted(set(hr)):
+        go(pg,x); 
+        if pg.locator('.index').count(): dead.append(x)
+    ck('no dead link',dead==[] or dead); go(pg,'#/home'); pg.click('.icard:has-text("Day 2")'); pg.wait_for_timeout(1200); ck('Day 2 card jumps',pg.evaluate("Math.abs(document.querySelector('#day2').getBoundingClientRect().top-main.getBoundingClientRect().top)<60"))
+    # cheat sheet: filter, section link below the sticky bar, search
+    go(pg,'#/cheatsheet'); pg.fill('.cbar input','field-symbol'); ck('filter',0<pg.locator('.csec article:visible').count()<5); pg.fill('.cbar input','zzz'); ck('filter without a match',pg.locator('text=Nothing found').is_visible())
+    for x in pg.evaluate("CHEAT.map(x=>x.id)")[:-1]: go(pg,'#/home'); go(pg,'#/cheatsheet?s='+x); ck('section '+x,pg.evaluate("(x)=>{const a=document.querySelector('#cs-'+x+' h2').getBoundingClientRect(),b=document.querySelector('.cbar').getBoundingClientRect();return a.top>=b.bottom-2&&a.top<b.bottom+90}",x))
+    pg.keyboard.press('/'); pg.keyboard.type('read table'); pg.wait_for_timeout(150); ck('search finds the cheat sheet',pg.locator('.sres a',has_text='Cheat sheet').count()>0); pg.evaluate("document.querySelector('#search').close()")
+    b.close()
+def views(p):
+    b=p.chromium.launch(args=A); NT=25
     for w,h_,n in[(1100,760,'m1100'),(820,1100,'m820'),(390,844,'m390')]:
         m=boot(b,viewport={'width':w,'height':h_}); m.wait_for_timeout(500); m.screenshot(path=f'test/shots/{n}-home.png')
         ov=[]
         for i in range(1,NT+1):
             go(m,f'#/topic/{i}'); 
             if m.evaluate("document.documentElement.scrollWidth>innerWidth+1"): ov.append(i)
+        for q in('#/home','#/cheatsheet'):
+            go(m,q); m.screenshot(path=f'test/shots/{n}-{q[2:]}.png')
+            if m.evaluate("document.documentElement.scrollWidth>innerWidth+1"): ov.append(q)
         ck(f'no h-overflow {w}',ov==[] or ov); go(m,'#/topic/2'); m.wait_for_timeout(400); m.screenshot(path=f'test/shots/{n}-t.png',full_page=w<1041); m.close()
     b.close()
     b=p.chromium.launch(args=['--disable-gpu','--disable-3d-apis','--disable-software-rasterizer']); s=boot(b,viewport={'width':1440,'height':900}); s.wait_for_timeout(500); print('fallback mode',s.evaluate('stage.mode')); bad[:]=[x for x in bad if 'WebGL' not in x]; s.screenshot(path='test/shots/soft-home.png')
     for i in (2,3): go(s,f'#/topic/{i}'); s.wait_for_timeout(500); s.screenshot(path=f'test/shots/soft{i}.png')
     b.close(); b=p.chromium.launch(args=A); rm=boot(b,viewport={'width':1440,'height':900},reduced_motion='reduce'); go(rm,'#/topic/1'); rm.click('text=Next step'); ck('reduced motion: no tweens',rm.evaluate("stage.ctx.tweens.length")==0); b.close()
+with sync_playwright() as p:
+    for x in PARTS: globals()[x](p)
 print('ERRORS',bad[:15]); sys.exit(1 if bad or fails else 0)

@@ -37,9 +37,9 @@ function bytes(b) {
 /* ---------- Progress store: only learning progress, never personal data ---------- */
 const Store = (() => {
   const KEY = 'hana-lab-v1';
-  const blank = () => ({ done: {}, marks: {}, quiz: {}, final: null, final2: null, last: null, light: false });
+  const blank = () => ({ done: {}, marks: {}, quiz: {}, final: null, final2: null, last: null, light: false, v: 2 });
   let d = blank();
-  try { d = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* storage blocked: progress lasts for this visit only */ }
+  try { const old = JSON.parse(localStorage.getItem(KEY) || '{}'); d = Object.assign(blank(), old); if (old.v !== 2) { for (const k of ['done', 'marks', 'quiz']) for (let i = 15; i < 22; i++) delete d[k][i]; d.final2 = null; if (d.last > 14) d.last = null; d.v = 2; } /* the first Day 2 had other topics under these numbers */ } catch (e) { /* storage blocked: progress lasts for this visit only */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { } };
   return { get d() { return d; }, save, reset() { const light = d.light; d = blank(); d.light = light; save(); } };
 })();
@@ -48,7 +48,7 @@ const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => mqReduced.matches;
 
 /* ---------- Code highlighter for ABAP, CDS, SQL and SQLScript ---------- */
-const KW = new Set(('SELECT FROM FIELDS WHERE INTO TABLE DATA INNER LEFT OUTER JOIN ON AS AND OR NOT IN GROUP BY ORDER HAVING SUM COUNT AVG MIN MAX LOOP AT ENDLOOP IF ENDIF ELSE ELSEIF IS INITIAL INSERT UPDATE DELETE MODIFY COMMIT WORK CLASS ENDCLASS METHOD ENDMETHOD METHODS DEFINITION IMPLEMENTATION PUBLIC PRIVATE SECTION FINAL CREATE INTERFACES TYPES BEGIN OF END TYPE STANDARD SORTED HASHED WITH UNIQUE NON-UNIQUE DEFAULT EMPTY KEY IMPORTING EXPORTING VALUE RETURNING RAISING DATABASE PROCEDURE FOR HDB LANGUAGE SQLSCRIPT OPTIONS READ-ONLY USING NEW READ SINGLE UP TO ROWS APPEND SET VALUES CORRESPONDING ASSIGNING OPTIONAL EXISTS DISTINCT CASE WHEN THEN ALL ENTRIES OUT READS SQL SECURITY INVOKER DATE ADD COLUMN MASK GRANT REVOKE UNMASKED USER ROLE AUTHORITY-CHECK OBJECT ID FIELD SY-SUBRC DECLARE CONSTANTS DO TIMES ENDDO WHILE ENDWHILE ENDCASE OTHERS TRY CATCH ENDTRY CONV DIV MOD RETURN WRITE CALL FUNCTION SUBMIT LENGTH DECIMALS ' +
+const KW = new Set(('SELECT FROM FIELDS WHERE INTO TABLE DATA INNER LEFT OUTER JOIN ON AS AND OR NOT IN GROUP BY ORDER HAVING SUM COUNT AVG MIN MAX LOOP AT ENDLOOP IF ENDIF ELSE ELSEIF IS INITIAL INSERT UPDATE DELETE MODIFY COMMIT WORK CLASS ENDCLASS METHOD ENDMETHOD METHODS DEFINITION IMPLEMENTATION PUBLIC PRIVATE SECTION FINAL CREATE INTERFACES TYPES BEGIN OF END TYPE STANDARD SORTED HASHED WITH UNIQUE NON-UNIQUE DEFAULT EMPTY KEY IMPORTING EXPORTING VALUE RETURNING RAISING DATABASE PROCEDURE FOR HDB LANGUAGE SQLSCRIPT OPTIONS READ-ONLY USING NEW READ SINGLE UP TO ROWS APPEND SET VALUES CORRESPONDING ASSIGNING OPTIONAL EXISTS DISTINCT CASE WHEN THEN ALL ENTRIES OUT READS SQL SECURITY INVOKER DATE ADD COLUMN MASK GRANT REVOKE UNMASKED USER ROLE AUTHORITY-CHECK OBJECT ID FIELD SY-SUBRC DECLARE CONSTANTS DO TIMES ENDDO WHILE ENDWHILE ENDCASE OTHERS TRY CATCH ENDTRY CONV DIV MOD RETURN WRITE CALL FUNCTION SUBMIT LENGTH DECIMALS REDUCE INIT NEXT MAPPING COND SWITCH EXIT CONTINUE CLEAR APPEND FIELD-SYMBOL SORT ASCENDING DESCENDING RAISE EXCEPTION INHERITING REDEFINITION INTERFACE ENDINTERFACE PROTECTED CONSTRUCTOR CLASS-DATA REF BETWEEN HAVING SPLIT LINES TESTING DURATION SHORT RISK LEVEL HARMLESS ENTITIES ENTITY LOCAL MODE RESULT READ ' +
   'define root view entity as select from key where inner join association to on service expose managed implementation in class unique strict behavior alias persistent table lock master authorization instance create update delete field mandatory readonly validation save mapping for grant role aspect pfcg_auth group by with parameters sum GET').split(/\s+/));
 function hi(code) {
   return code.split('\n').map(line => {
