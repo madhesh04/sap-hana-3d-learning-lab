@@ -1,0 +1,17 @@
+{
+  "name": "sap-hana-3d-learning-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Source of the SAP HANA 3D Learning Lab. Bundles everything into one index.html.",
+  "scripts": {
+    "bundle": "node build.mjs",
+    "test": "python3 test/functional.py"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "lucide-static": "^1.96.0",
+    "three": "^0.170.0"
+  }
+}

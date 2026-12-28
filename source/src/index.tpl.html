@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP HANA 3D Learning Lab</title>
+<meta name="description" content="Interactive 3D labs that explain SAP HANA from the fundamentals to ABAP performance.">
+<!--
+  SAP HANA 3D Learning Lab: a single self-contained file.
+  Open it by double-click in a current browser. No server, build step or internet connection is needed.
+  Embedded libraries: Three.js (MIT), Lucide icons (ISC), Archivo and JetBrains Mono fonts (OFL).
+  Source order: styles, 1 core helpers, 2 3D engine, 3 content, 4 and 5 labs, 6 application shell.
+-->
+<style>/*FONTS*/
+/*CSS*/</style>
+</head>
+<body>
+<div id="boot" role="status"><p>Building the 3D lab</p><i></i></div>
+<noscript><p style="padding:90px 20px;position:relative;z-index:300">This lab needs JavaScript. Allow scripts for this file and reload it.</p></noscript>
+<a class="skip" href="#main" onclick="document.getElementById('main').focus();return false">Skip to content</a>
+<div id="app">
+  <header class="top">
+    <button class="ibtn menu" id="bMenu" type="button" aria-label="Open navigation" data-i="menu"></button>
+    <a class="brand" href="#/home" data-i="boxes"><span>SAP HANA <span class="bx">3D Learning </span>Lab</span></a>
+    <span class="sp"></span>
+    <div class="prog" id="prog"></div>
+    <button class="tbtn search" id="bSearch" type="button" data-i="search" aria-label="Search"><span class="w2">Search concepts</span><kbd>/</kbd></button>
+    <button class="tbtn opt-d" id="bPres" type="button" data-i="maximize" title="Presentation mode (P)" aria-label="Presentation mode"><span class="w">Present</span></button>
+    <button class="tbtn" id="bHelp" type="button" data-i="circle-help" title="Help and settings" aria-label="Help and settings"><span class="w">Help</span></button>
+  </header>
+  <nav class="side" id="side" aria-label="Topics"></nav>
+  <div class="scrim"></div>
+  <main id="main" tabindex="-1"></main>
+</div>
+<dialog id="search" aria-label="Search"><input class="sin" type="search" placeholder="Search concepts, terms and labs" aria-label="Search concepts, terms and labs"><div class="sres"></div></dialog>
+<dialog id="help" aria-label="Help and settings"><div class="dl"></div></dialog>
+<div id="toast" role="status"></div>
+<script>/*THREE*/</script>
+<script>
+'use strict';
+/*ICONS*/
+/*JS*/
+</script>
+</body>
+</html>
