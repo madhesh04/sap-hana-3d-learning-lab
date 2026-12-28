@@ -77,18 +77,18 @@ class Ctx {
   /** Text drawn on a canvas and mapped to a plane, for values inside the scene. */
   text(str, o = {}) {
     const W = o.w ?? 1.4, H = o.h ?? .5, k = 128, c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
-    const g = c.getContext('2d'); const draw = s => {
+    const g = c.getContext('2d'); const draw = (s, col) => {
       g.clearRect(0, 0, c.width, c.height); if (o.bg) { g.fillStyle = o.bg; g.fillRect(0, 0, c.width, c.height); }
       let fs = (o.size ?? .3) * k; g.textAlign = 'center'; g.textBaseline = 'middle'; const lines = String(s).split('\n');
       do { g.font = `600 ${fs}px "Archivo Variable", "Segoe UI", sans-serif`; if (Math.max(...lines.map(l => g.measureText(l).width)) < c.width * .94) break; fs *= .92; } while (fs > 8);
-      g.fillStyle = o.color || '#fff'; lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height / 2 + (i - (lines.length - 1) / 2) * fs * 1.12));
+      g.fillStyle = col || o.color || '#fff'; lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height / 2 + (i - (lines.length - 1) / 2) * fs * 1.12));
     }; draw(str);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const m = new THREE.Mesh(this.geo(`p${W}|${H}`, () => new THREE.PlaneGeometry(W, H)), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }));
-    m.material.userData = { op: 1 }; m.userData.face = true; m.set = s => { draw(s); t.needsUpdate = true; this.stage.dirty = true; }; if (o.at) m.position.set(...o.at); return m;
+    m.material.userData = { op: 1 }; m.userData.face = true; m.set = (s, col) => { draw(s, col); t.needsUpdate = true; this.stage.dirty = true; }; if (o.at) m.position.set(...o.at); return m;
   }
   /** A data cell: a block with its value on the front face. */
-  cell(str, color, o = {}) { const w = o.w ?? 1.4, hh = o.h ?? .56, d = o.d ?? .4; const b = this.block(w, hh, d, color, { r: .05, ...o, at: null }), t = this.text(str, { w: w * .96, h: hh * .92, size: o.size ?? .27, color: o.tc || ((q => q.r * .213 + q.g * .715 + q.b * .072)(new THREE.Color(color)) > .19 ? '#071222' : '#ffffff') }); t.position.z = d / 2 + .012; const g = this.group(b, t); g.body = b; g.txt = t; if (o.at) g.position.set(...o.at); return g; }
+  cell(str, color, o = {}) { const w = o.w ?? 1.4, hh = o.h ?? .56, d = o.d ?? .4; const b = this.block(w, hh, d, color, { r: .05, ...o, at: null }), t = this.text(str, { w: w * .96, h: hh * .92, size: o.size ?? .27, color: o.tc || ((q => q.r * .213 + q.g * .715 + q.b * .072)(new THREE.Color(color)) > .19 ? '#071222' : '#ffffff') }); t.position.z = d / 2 + .012; const g = this.group(b, t); g.body = b; g.txt = t; g.str = str; if (o.at) g.position.set(...o.at); return g; }
   /* ---------- hardware models ---------- */
   slab(w, d, color = COL.base, o = {}) { const g = this.group(this.block(w, .22, d, color, { rough: .7, metal: .1, r: .1, emi: .02, ...o, at: [0, -.11, 0] })); g.children[0].userData.floor = true; const e = this.block(w - .16, .03, .05, o.edge ?? COL.db, { emi: .5, at: [0, -.03, d / 2 - .02], noShadow: true }); e.userData.floor = true; g.add(e); if (o.at) g.position.set(...o.at); return g; }
   rack(color, o = {}) {

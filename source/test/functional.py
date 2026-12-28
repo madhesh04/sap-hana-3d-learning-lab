@@ -16,7 +16,8 @@ with sync_playwright() as p:
     go(pg,'#/topic/2')
     # every step of every stepper in every lab, plus every segmented option and button
     tot=0
-    for i in range(1,15):
+    NT=pg.evaluate('TOPICS.length'); ck('topics',NT==21)
+    for i in range(1,NT+1):
         for l in range(pg.evaluate(f'LABS[{i}].length')):
             go(pg,f'#/topic/{i}?lab={l}')
             tot+=pg.evaluate("""()=>{let n=0;const d=document.querySelector('.dock');const run=()=>{const s=d.querySelector('.stepper');if(!s)return;let g=0;for(;;){const b=[...s.querySelectorAll('.st-ctl button')][2];if(b.disabled||g++>14)break;b.click();stage.ctx.finish();stage.draw();n++;}
@@ -43,6 +44,19 @@ with sync_playwright() as p:
     # answer 26 right, 6 wrong, 4 open
     pg.evaluate("""()=>{for(let i=0;i<32;i++){document.querySelectorAll('.qnav button')[i].click();const e=exam.qs[i];const w=i<26?e.q.a:(e.q.a+1)%e.q.o.length;document.querySelectorAll('.qbox .opt')[e.ord.indexOf(w)].click()}}"""); pg.screenshot(path='test/shots/exam.png')
     pg.click('text=Submit answers'); ck('warns open',pg.locator('text=4 questions are still open').count()==1); pg.click('text=Submit anyway'); ck('score',pg.locator('.score').inner_text().replace('\n',' ')=='72% 26 of 36 correct'); print(pg.locator('.score').inner_text(), pg.locator('.weak').inner_text()[:200]); pg.screenshot(path='test/shots/result.png')
+    # Day 2 has its own assessment, and the best results are kept apart
+    go(pg,'#/day2-assessment'); pg.click('text=Start the assessment'); n2=pg.evaluate('exam.qs.length'); pg.evaluate("""()=>{exam.qs.forEach((e,i)=>{document.querySelectorAll('.qnav button')[i].click();document.querySelectorAll('.qbox .opt')[e.ord.indexOf(e.q.a)].click()})}"""); pg.click('text=Submit answers'); ck('day 2 score',pg.locator('.score').inner_text().startswith('100%') and n2==21 and pg.evaluate('Store.d.final.best===72&&Store.d.final2.best===100'))
+    ck('day 2 correct answers are not the longest option too often',pg.evaluate("""()=>{const q=[...FINAL2,...TOPICS.slice(14).flatMap(t=>t.quiz)].filter(q=>q.o.length>2);return q.filter(q=>q.o.every((o,i)=>i===q.a||o.length<q.o[q.a].length)).length/q.length<.45}"""))
+    # Day 2 labs: results that a teacher will rely on
+    go(pg,'#/topic/17'); FIN="()=>{for(let i=0;i<40;i++)stage.ctx.finish()}"; txt=lambda:pg.locator('.dock').inner_text()
+    def seg(t): pg.locator('.dock .seg button',has_text=t).first.click(); pg.evaluate(FIN)
+    def slide(k,v): pg.evaluate("([k,v])=>{const s=document.querySelectorAll('.dock input[type=range]')[k];s.value=v;s.dispatchEvent(new Event('input'))}",[k,v]); pg.evaluate(FIN)
+    slide(0,20); ck('1000 is free','total is 1000: Free' in txt()); slide(0,19); ck('950 costs 50','total is 950: Charge 50' in txt()); slide(0,9); ck('450 costs 100','total is 450: Charge 100' in txt())
+    seg('right order'); ck('95 is A','marks is 95: A' in txt()); seg('wrong order'); ck('95 is D in the wrong order','marks is 95: D' in txt())
+    go(pg,'#/topic/17?lab=1'); seg('WHILE'); ck('while ends at -1','stock = -1' in txt()); seg('stock >= 2'); ck('while ends at 1','stock = 1.' in txt()); seg('stock <> 0'); ck('endless loop found','Endless loop' in txt())
+    go(pg,'#/topic/16?lab=1'); pg.evaluate(FIN); st=lambda:pg.locator('.dock .stat strong').all_inner_texts(); ck('7/2',st()==['4','3.50','3.5','3','1']); slide(0,9); ck('9/2',st()[0]=='5'); slide(0,10); slide(1,3); ck('10/3',st()==['3','3.33','3.3333…','3','1'])
+    go(pg,'#/topic/21'); b_=lambda t:(pg.locator('.dock .picks .btn',has_text=t).first.click(),pg.evaluate(FIN))
+    b_('DELETE'); ck('delete 204','204 No Content' in txt()); b_('DELETE'); ck('second delete 404','404 Not Found' in txt()); b_('POST'); ck('post 201','201 Created' in txt()); b_('PATCH'); ck('patch 399','399.00' in txt())
     go(pg,'#/revision'); pg.click('.flip'); pg.screenshot(path='test/shots/rev.png'); go(pg,'#/glossary'); pg.screenshot(path='test/shots/glos.png')
     pg.keyboard.press('/'); pg.keyboard.type('delta merge'); pg.wait_for_timeout(150); pg.screenshot(path='test/shots/search.png'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300); ck('search nav',pg.evaluate("location.hash").startswith('#/topic/'))
     pg.keyboard.press(']'); pg.wait_for_timeout(200); ck('] next',True)
@@ -52,14 +66,14 @@ with sync_playwright() as p:
     pg.evaluate("present(true)"); pg.wait_for_timeout(500); go(pg,'#/topic/1'); pg.screenshot(path='test/shots/present.png'); pg.evaluate("present(false)")
     # leak check
     for k in range(3):
-        for i in range(1,15): pg.evaluate(f"location.hash='#/topic/{i}'"); pg.wait_for_timeout(60)
+        for i in range(1,NT+1): pg.evaluate(f"location.hash='#/topic/{i}'"); pg.wait_for_timeout(60)
         print('gpu',pg.evaluate("[stage.r.info.memory.geometries,stage.r.info.memory.textures,stage.labs.children.length]"))
     pg.reload(); pg.wait_for_function("!document.getElementById('boot')"); ck('progress persists',pg.evaluate("Store.d.done[4]===1 && Store.d.final.best===72"))
     go(pg,'#/glossary'); pg.wait_for_timeout(300); ck('loop stops off-screen',pg.evaluate("stage.run")==False)
     for w,h_,n in[(1100,760,'m1100'),(820,1100,'m820'),(390,844,'m390')]:
         m=boot(b,viewport={'width':w,'height':h_}); m.wait_for_timeout(500); m.screenshot(path=f'test/shots/{n}-home.png')
         ov=[]
-        for i in range(1,15):
+        for i in range(1,NT+1):
             go(m,f'#/topic/{i}'); 
             if m.evaluate("document.documentElement.scrollWidth>innerWidth+1"): ov.append(i)
         ck(f'no h-overflow {w}',ov==[] or ov); go(m,'#/topic/2'); m.wait_for_timeout(400); m.screenshot(path=f'test/shots/{n}-t.png',full_page=w<1041); m.close()

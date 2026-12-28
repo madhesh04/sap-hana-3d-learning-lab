@@ -107,3 +107,12 @@ dialog{border:1px solid var(--line2);border-radius:14px;background:var(--panel);
 @media (max-width:1040px){.hero{height:auto;min-height:0;display:flex;flex-direction:column} .hero .copy{position:static;transform:none;padding:10px max(20px,4vw) 28px;width:auto;max-width:620px} .hero .vis{height:min(44vh,400px);position:relative}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (pointer:coarse){.btn,.seg button,.ibtn{min-height:42px}.ibtn{min-width:40px}}
+/* Code must show the characters that are typed: no arrow or comparison ligatures. */
+code,pre,kbd,.chip{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+/* ---------- Day 2: day headings, code with marked lines, console, round trace ---------- */
+.side .day{margin:20px 0 0;padding:14px 10px 0;border-top:1px solid var(--line);font-weight:660;font-size:15px;line-height:1.3;color:var(--text)} .side .day+h2{margin-top:8px}
+.dayh h2{font-size:27px;margin:0} .dayh p{margin:6px 0 0;color:var(--soft)} .dayh:not(:first-child){margin-top:26px} .lvl h3{font-size:19px;margin:0} .tl .s{white-space:nowrap}
+.code .ln{display:block;margin:0 -13px;padding:0 13px;border-left:3px solid transparent;min-height:1.6em} .code .ln.hit{background:#1c3a5c;border-color:var(--act)} .code .ln.err{background:#43222d;border-color:var(--bad)} .code .ln.off{opacity:.45}
+.console pre{min-height:62px;white-space:pre-wrap;overflow-wrap:anywhere;color:#d8f5e6} .console .empty{color:var(--mute)}
+.picks{display:flex;flex-wrap:wrap;gap:8px} .picks .chip{font:450 13px/1.4 var(--mono);cursor:pointer;touch-action:auto;font-variant-ligatures:none} .picks .chip.good{border-color:var(--net)} .picks .chip.wrong{border-color:var(--bad)}
+.trace td:last-child,.trace td{font-variant-numeric:tabular-nums}

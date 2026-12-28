@@ -1,6 +1,6 @@
 # SAP HANA 3D Learning Lab
 
-An interactive 3D course on SAP HANA, from "What is a database?" to tuning ABAP programs. It has 14 topics, 17 labs, a glossary, quick revision and a 36-question final assessment.
+An interactive 3D course in two class days. Day 1 covers SAP HANA, from "What is a database?" to tuning ABAP programs. Day 2 covers ABAP basics and ABAP Cloud. It has 21 topics, 31 labs, a glossary, quick revision and one assessment for each day (36 and 21 questions).
 
 Everything is in one file, `index.html`. Double-click it to open it. It needs no server, build step or internet connection.
 
@@ -26,8 +26,10 @@ npm run bundle
 
 | File in `source/src` | Contains |
 |---|---|
-| `30-content-a.js`, `31-content-b.js` | Texts, knowledge checks and assessment questions |
-| `40-labs-a.js`, `41-labs-b.js` | The 3D labs |
+| `30-content-a.js`, `31-content-b.js` | Day 1: texts, knowledge checks and assessment questions |
+| `32-content-day2.js` | Day 2: the same, plus the names of the days |
+| `40-labs-a.js`, `41-labs-b.js` | Day 1: the 3D labs |
+| `42-labs-day2.js` | Day 2: the 3D labs |
 | `20-engine.js` | 3D engine and the 2D fallback |
 | `50-app.js` | Navigation, search, quizzes, presentation mode |
 | `00-style.css` | Styling |
