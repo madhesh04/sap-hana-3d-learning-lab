@@ -5,7 +5,7 @@
   "description": "Source of the SAP HANA 3D Learning Lab. Bundles everything into one index.html.",
   "scripts": {
     "bundle": "node build.mjs",
-    "test": "for p in labs core day2 views; do python3 test/functional.py $p & P=\"$P $!\"; done; F=0; for i in $P; do wait $i || F=1; done; exit $F"
+    "test": "for p in labs labs3 core day2 day3 views; do python3 test/functional.py $p & P=\"$P $!\"; done; F=0; for i in $P; do wait $i || F=1; done; exit $F"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "^6.0.1",

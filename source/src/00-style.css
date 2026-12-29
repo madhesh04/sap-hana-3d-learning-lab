@@ -131,3 +131,5 @@ code,pre,kbd,.chip{font-variant-ligatures:none;font-feature-settings:"liga" 0,"c
 @media (max-width:1040px){.hero{height:auto;min-height:0} .hero .vis{height:min(32vh,280px)} .cbar{top:56px} .csec,.csec article{scroll-margin-top:calc(var(--bar,110px) + 60px)}}
 @media (max-width:900px){.icards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:720px){.icards,.igrid,.ilist.cols{grid-template-columns:minmax(0,1fr)} .icard{padding:12px 14px} .ctoc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} .ctoc .chip{white-space:nowrap}}
+/* ---------- Day 3: a small heading above a group of buttons ---------- */
+.crow{display:grid;gap:8px;justify-items:start} .crow h4{margin:0} .plain .picks .chip{font:500 14px/1.4 inherit;font-family:inherit}

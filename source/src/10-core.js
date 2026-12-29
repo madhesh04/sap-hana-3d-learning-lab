@@ -37,7 +37,7 @@ function bytes(b) {
 /* ---------- Progress store: only learning progress, never personal data ---------- */
 const Store = (() => {
   const KEY = 'hana-lab-v1';
-  const blank = () => ({ done: {}, marks: {}, quiz: {}, final: null, final2: null, last: null, light: false, v: 2 });
+  const blank = () => ({ done: {}, marks: {}, quiz: {}, final: null, final2: null, final3: null, last: null, light: false, v: 2 });
   let d = blank();
   try { const old = JSON.parse(localStorage.getItem(KEY) || '{}'); d = Object.assign(blank(), old); if (old.v !== 2) { for (const k of ['done', 'marks', 'quiz']) for (let i = 15; i < 22; i++) delete d[k][i]; d.final2 = null; if (d.last > 14) d.last = null; d.v = 2; } /* the first Day 2 had other topics under these numbers */ } catch (e) { /* storage blocked: progress lasts for this visit only */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { } };
